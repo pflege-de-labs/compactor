@@ -3,7 +3,7 @@ module github.com/pflege-de-labs/compactor
 go 1.27.5
 
 require (
-	filippo.io/age v1.3.2
+	filippo.io/age v1.4.0
 	github.com/KimMachineGun/automemlimit v1.0.2
 	github.com/adrg/xdg v0.5.3
 	github.com/alecthomas/kong v1.17.0
