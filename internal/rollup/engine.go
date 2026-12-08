@@ -224,7 +224,10 @@ func (e *Engine) RunHourlyDayRollup(ctx context.Context, day time.Time) (Result,
 			continue
 		}
 
-		good, bad := AppendJSONLines(&plaintext, decoded.Bytes())
+		good, bad, err := AppendJSONLines(&plaintext, decoded.Bytes())
+		if err != nil {
+			return Result{}, fmt.Errorf("rollup: append %s: %w", d.event.Meta.Key, err)
+		}
 		log.Debug("processed source object", "object", d.event.Meta.Key, "scheme", d.scheme, "events", good, "bad_lines", bad)
 		appended += good
 		skippedBad += bad

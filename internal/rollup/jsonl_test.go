@@ -2,6 +2,7 @@ package rollup_test
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 
 	"github.com/pflege-de-labs/compactor/internal/rollup"
@@ -49,7 +50,10 @@ func TestAppendJSONLines(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			appended, skipped := rollup.AppendJSONLines(&buf, []byte(tc.raw))
+			appended, skipped, err := rollup.AppendJSONLines(&buf, []byte(tc.raw))
+			if err != nil {
+				t.Fatal(err)
+			}
 			if appended != tc.wantAppended || skipped != tc.wantSkipped {
 				t.Fatalf("AppendJSONLines(%q) = (appended=%d, skipped=%d), want (appended=%d, skipped=%d)",
 					tc.raw, appended, skipped, tc.wantAppended, tc.wantSkipped)
@@ -69,7 +73,10 @@ func TestAppendJSONLines_TrailingGarbageOnOneLineIsJustThatLineSkipped(t *testin
 	// as a single "line" (no newline) it's not valid JSON either -
 	// skipped, but doesn't affect anything else in the buffer.
 	var buf bytes.Buffer
-	appended, skipped := rollup.AppendJSONLines(&buf, []byte(`{"id":1} not-json-at-all`))
+	appended, skipped, err := rollup.AppendJSONLines(&buf, []byte(`{"id":1} not-json-at-all`))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if appended != 0 || skipped != 1 {
 		t.Fatalf("got (appended=%d, skipped=%d), want (appended=0, skipped=1)", appended, skipped)
 	}
@@ -87,8 +94,23 @@ func TestAppendJSONLines_OneBadLineDoesNotSinkTheRestOfALargeBatch(t *testing.T)
 	}
 
 	var buf bytes.Buffer
-	appended, skipped := rollup.AppendJSONLines(&buf, raw.Bytes())
+	appended, skipped, err := rollup.AppendJSONLines(&buf, raw.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if appended != 999 || skipped != 1 {
 		t.Fatalf("got (appended=%d, skipped=%d), want (appended=999, skipped=1)", appended, skipped)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
+
+func TestAppendJSONLines_WriteErrorIsReturned(t *testing.T) {
+	for _, raw := range []string{`{"id":1}`, "{\"id\":1}\nbad\n{\"id\":2}"} {
+		if _, _, err := rollup.AppendJSONLines(failingWriter{}, []byte(raw)); err == nil {
+			t.Fatalf("AppendJSONLines(%q) to a failing writer returned nil error", raw)
+		}
 	}
 }
