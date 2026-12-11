@@ -124,6 +124,19 @@
       "separateMinorPatch": true
     },
     {
+      "description": "A rebuild of the same golang tag has no go directive to move with, and must not wait in the branch of a pending Go minor.",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchDepNames": [
+        "golang"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "groupName": "go toolchain image digest"
+    },
+    {
       "description": "A Go patch release or image rebuild only fixes bugs and CVEs, and govulncheck fails on main until it lands, so it merges itself once CI passes. A Go minor waits for a person.",
       "matchManagers": [
         "gomod",
