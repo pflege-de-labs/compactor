@@ -67,8 +67,12 @@ re-deriving it, and notes only where compactor differs.
 - **Renovate** (the org-installed Renovate GitHub App, configured by
   `.github/renovate.json`)
   pins Actions to commit SHAs, automerges Go minor/patch and Action
-  digest/minor/patch bumps once CI passes, and holds majors, the Go
-  toolchain and runtime base images for a person. Modules that must move
+  digest/minor/patch bumps once CI passes, and holds majors and runtime
+  base images for a person. The `go` directive in `go.mod` and the
+  `golang` build image move in one "go toolchain" PR at full patch
+  precision, so CI and the image build with the same Go version. A Go
+  patch automerges, because govulncheck fails on stdlib CVEs until it
+  lands. A Go minor waits for a person. Modules that must move
   together are grouped (AWS SDK; OpenTelemetry) as in tranquila's ADR
   0003. The app opens PRs under its own identity, so they trigger CI,
   which automerge waits on.
