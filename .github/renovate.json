@@ -67,7 +67,7 @@
       "automerge": false
     },
     {
-      "description": "The Go toolchain is a deliberate choice, not a routine bump, and must not ride along with a library update.",
+      "description": "The go directive decides the Go version CI installs (setup-go reads go.mod), so it moves in the same PR as the golang build image. bump keeps full patch precision; the default would keep 1.27.4 because 1.27.5 still satisfies it. A Go minor gets its own PR so patches keep coming while it waits for a person.",
       "matchManagers": [
         "gomod"
       ],
@@ -76,6 +76,8 @@
         "toolchain"
       ],
       "groupName": "go toolchain",
+      "rangeStrategy": "bump",
+      "separateMinorPatch": true,
       "automerge": false
     },
     {
@@ -111,19 +113,30 @@
       "automerge": false
     },
     {
-      "description": "The Go build image only decides how the binary is produced, and the image job fails if a new toolchain breaks it. The runtime base stays manual.",
+      "description": "The Go build image moves with the go directive, so the binary and CI use the same Go version. The runtime base stays manual.",
       "matchManagers": [
         "dockerfile"
       ],
       "matchDepNames": [
         "golang"
       ],
+      "groupName": "go toolchain",
+      "separateMinorPatch": true
+    },
+    {
+      "description": "A Go patch release or image rebuild only fixes bugs and CVEs, and govulncheck fails on main until it lands, so it merges itself once CI passes. A Go minor waits for a person.",
+      "matchManagers": [
+        "gomod",
+        "dockerfile"
+      ],
+      "matchDepNames": [
+        "go",
+        "golang"
+      ],
       "matchUpdateTypes": [
-        "minor",
         "patch",
         "digest"
       ],
-      "groupName": "go toolchain image",
       "automerge": true
     }
   ],
