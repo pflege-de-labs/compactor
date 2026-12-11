@@ -20,18 +20,22 @@ import (
 // doesn't cost the rest of it — a producer can emit up to (e.g.) 1000
 // events per object, and losing 999 good ones to 1 bad one would be a
 // disproportionate failure mode.
-func AppendJSONLines(buf io.Writer, raw []byte) (appended, skipped int) {
+//
+// A write error from buf aborts the append and is returned as err.
+func AppendJSONLines(buf io.Writer, raw []byte) (appended, skipped int, err error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return 0, 0
+		return 0, 0, nil
 	}
 
 	if json.Valid(trimmed) {
 		var compacted bytes.Buffer
 		if err := json.Compact(&compacted, trimmed); err == nil {
 			compacted.WriteByte('\n')
-			buf.Write(compacted.Bytes())
-			return 1, 0
+			if _, err := buf.Write(compacted.Bytes()); err != nil {
+				return 0, 0, err
+			}
+			return 1, 0, nil
 		}
 	}
 
@@ -47,8 +51,10 @@ func AppendJSONLines(buf io.Writer, raw []byte) (appended, skipped int) {
 			continue
 		}
 		compacted.WriteByte('\n')
-		buf.Write(compacted.Bytes())
+		if _, err := buf.Write(compacted.Bytes()); err != nil {
+			return appended, skipped, err
+		}
 		appended++
 	}
-	return appended, skipped
+	return appended, skipped, nil
 }
